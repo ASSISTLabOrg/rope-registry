@@ -1,0 +1,42 @@
+[
+  {
+    "name": "f10",
+    "kind": "raw",
+    "description": "F10.7 cm solar radio flux, in solar flux units (SFU). Must come from the model's raw driver data source (CSV column, .swbin field, or explicit override)."
+  },
+  {
+    "name": "kp",
+    "kind": "raw",
+    "description": "Kp planetary geomagnetic index (0-9 scale). Must come from the model's raw driver data source (CSV column, .swbin field, or explicit override)."
+  },
+  {
+    "name": "t1",
+    "kind": "derived",
+    "description": "sin(2*pi*hour/24) - diurnal phase harmonic. Always computed from the row's timestamp; never read from a raw data source."
+  },
+  {
+    "name": "t2",
+    "kind": "derived",
+    "description": "cos(2*pi*hour/24) - diurnal phase harmonic. Always computed from the row's timestamp; never read from a raw data source."
+  },
+  {
+    "name": "t3",
+    "kind": "derived",
+    "description": "sin(2*pi*day_of_year/365.25) - annual phase harmonic. Always computed from the row's timestamp; never read from a raw data source."
+  },
+  {
+    "name": "t4",
+    "kind": "derived",
+    "description": "cos(2*pi*day_of_year/365.25) - annual phase harmonic. Always computed from the row's timestamp; never read from a raw data source."
+  },
+  {
+    "name": "doy",
+    "kind": "derived",
+    "description": "Continuous day-of-year (integer day-of-year plus fractional hour/24). Read from the raw data source when present, otherwise computed from the row's timestamp."
+  },
+  {
+    "name": "hour_int",
+    "kind": "derived",
+    "description": "UTC hour of day, integer 0-23. Read from the raw data source when present, otherwise computed from the row's timestamp."
+  }
+]

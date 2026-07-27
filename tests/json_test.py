@@ -117,6 +117,12 @@ def test_invalid_envelope_validated_true_no_validation_fails(envelope_schema):
         Draft202012Validator(envelope_schema).validate(manifest)
 
 
+def test_invalid_envelope_missing_drivers_fails(envelope_schema):
+    manifest = _load_json(FIXTURES_DIR / "invalid_envelope_missing_drivers.json")
+    with pytest.raises(ValidationError):
+        Draft202012Validator(envelope_schema).validate(manifest)
+
+
 def test_validated_false_without_validation_object_is_allowed(envelope_schema):
     """Exercises the if/then conditional in the direction that must NOT fail:
     validated:false with no validation object (freshly trained, not yet benchmarked)."""

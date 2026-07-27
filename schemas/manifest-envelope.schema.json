@@ -20,6 +20,32 @@
       },
       "required": ["kind", "params"],
       "additionalProperties": false
+    },
+    "drivers_block": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Named online data source for the driver cache manager (see driver_registry.json and rope-framework's DriverCacheManager). Used when the consuming application has no explicit driver-path override configured."
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "description": { "type": "string", "minLength": 1 }
+            },
+            "required": ["name", "description"],
+            "additionalProperties": false
+          },
+          "description": "Ordered list of driver feature columns this model expects. Order is the array's position — this is the model's feature-vector order, deliberately not encoded via JSON object key order. See driver_registry.json for the canonical set of known names and whether each is raw (must come from the data source) or derived (computed from the timestamp)."
+        }
+      },
+      "required": ["source", "columns"],
+      "additionalProperties": false
     }
   },
   "properties": {
@@ -34,12 +60,7 @@
       "additionalProperties": false
     },
     "latent_dim": { "type": "integer", "minimum": 1 },
-    "driver_columns": {
-      "type": "array",
-      "items": { "type": "string", "minLength": 1 },
-      "minItems": 1
-    },
-    "driver_source": { "type": "string", "minLength": 1 },
+    "drivers": { "$ref": "#/$defs/drivers_block" },
     "grid": {
       "type": "object",
       "description": "Physical shape of this model's output grid. Kind-agnostic — every model declares the grid it was exported on; there is no longer a single grid shape shared by all models. LST's range is always the full 24h cycle by definition of what LST is, so only its bin count is declared; lat/alt each declare both a bin count and a physical range. Cross-field ordering (min < max) is validated by the consuming application, not by this schema.",
@@ -89,8 +110,7 @@
     "kind",
     "runtime_requirements",
     "latent_dim",
-    "driver_columns",
-    "driver_source",
+    "drivers",
     "grid",
     "ic",
     "validated"
@@ -109,8 +129,17 @@
       "kind": "stacked_ensemble",
       "runtime_requirements": { "onnxruntime": "1.25", "libtorch": "2.7" },
       "latent_dim": 10,
-      "driver_columns": ["f10", "kp", "t1", "t2", "t3", "t4"],
-      "driver_source": "celestrak_sw",
+      "drivers": {
+        "source": "celestrak_sw",
+        "columns": [
+          { "name": "f10", "description": "F10.7 cm solar radio flux (SFU)." },
+          { "name": "kp", "description": "Kp planetary geomagnetic index (0-9 scale)." },
+          { "name": "t1", "description": "sin(2*pi*hour/24) - diurnal phase harmonic." },
+          { "name": "t2", "description": "cos(2*pi*hour/24) - diurnal phase harmonic." },
+          { "name": "t3", "description": "sin(2*pi*day_of_year/365.25) - annual phase harmonic." },
+          { "name": "t4", "description": "cos(2*pi*day_of_year/365.25) - annual phase harmonic." }
+        ]
+      },
       "grid": {
         "n_lst": 72, "n_lat": 36, "n_alt": 45,
         "lat_min_deg": -87.5, "lat_max_deg": 87.5,
@@ -127,8 +156,17 @@
       "kind": "stacked_ensemble",
       "runtime_requirements": { "onnxruntime": "1.25", "libtorch": "2.7" },
       "latent_dim": 10,
-      "driver_columns": ["f10", "kp", "t1", "t2", "t3", "t4"],
-      "driver_source": "celestrak_sw",
+      "drivers": {
+        "source": "celestrak_sw",
+        "columns": [
+          { "name": "f10", "description": "F10.7 cm solar radio flux (SFU)." },
+          { "name": "kp", "description": "Kp planetary geomagnetic index (0-9 scale)." },
+          { "name": "t1", "description": "sin(2*pi*hour/24) - diurnal phase harmonic." },
+          { "name": "t2", "description": "cos(2*pi*hour/24) - diurnal phase harmonic." },
+          { "name": "t3", "description": "sin(2*pi*day_of_year/365.25) - annual phase harmonic." },
+          { "name": "t4", "description": "cos(2*pi*day_of_year/365.25) - annual phase harmonic." }
+        ]
+      },
       "grid": {
         "n_lst": 72, "n_lat": 36, "n_alt": 45,
         "lat_min_deg": -87.5, "lat_max_deg": 87.5,

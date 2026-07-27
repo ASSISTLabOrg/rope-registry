@@ -5,14 +5,16 @@ Shared JSON Schema contract for `model_manifest.json`, used by [rope-framework](
 ## Layout
 
 ```
-schemas/manifest-envelope.schema.json   shared top-level manifest fields (incl. the "ic" block)
+schemas/manifest-envelope.schema.json   shared top-level manifest fields (incl. the "ic" and "drivers" blocks)
 schemas/kinds/<kind>.schema.json        per-kind nested block shape
 schemas/ic/<kind>.schema.json           per-IC-kind params shape (nested inside the top-level "ic" block)
 pipeline_kinds.json                     index of known model kinds + stability status
 ic_kinds.json                           index of known IC kinds + stability status
+driver_registry.json                    canonical list of known driver-column names + descriptions
 
 tests/json_test.py                      validates manifest schemas + fixtures
 tests/ic_block_test.py                  validates the IC block + ic_kinds.json + fixtures
+tests/driver_registry_test.py           validates driver_registry.json's shape
 tests/fixtures/                         example valid/invalid documents
 ```
 
@@ -28,11 +30,28 @@ Three steps:
 
 `validated` (boolean) is required on every manifest, set manually by a human. If `validated` is `true`, `validation` is required (`if`/`then` conditional): `suite_content_version`, `validated_at`, `report_file`, `summary` (every check's own output, keyed by check id — check kinds and their validation live in `rope-dev-tools`, not here). `validated: false` with no `validation` object is valid.
 
+## Driver columns
+
+The manifest envelope has a top-level `drivers` property: `{"source": ..., "columns": [{"name": ..., "description": ...}, ...]}`. Like `ic`, this is kind-agnostic — sibling to `ic`/`grid`, not nested inside any model kind's own block — since driver sourcing is a cross-kind concern, the same shape of problem as model-backend selection or IC sourcing.
+
+`columns` is an ordered array, not a keyed object — column order is the array's position (the model's feature-vector order), deliberately not encoded via JSON object key order, which the JSON spec doesn't guarantee is preserved. Each entry's `description` is a self-contained copy written at manifest-export time; consuming applications never need to look up `driver_registry.json` at inference time to know what a column means.
+
+### Driver name registry
+
+`driver_registry.json` (repo root) lists every known driver-column name with `{name, kind, description}`, where `kind` is `"raw"` (must come from the model's actual data source — a CSV column, a `.swbin` field, or an explicit override) or `"derived"` (computed by the consuming framework from a timestamp, e.g. time-of-day/day-of-year harmonics — never read from a raw source, and a raw source that defines a column with a derived name is a load-time error). This registry is metadata only, consulted by manifest-producing tooling (to default-fill descriptions and catch typoed column names) and by drift-detection tests (checking that a consumer's hardcoded set of derived-feature names matches the registry's `"derived"` entries) — it is not consulted by any consuming application at inference time.
+
+Unlike `pipeline_kinds.json`/`ic_kinds.json`, entries have no `status` field — driver names are static metadata, not draft/stable implementations gating what a consumer can do.
+
+### Adding a new driver name
+
+1. Add an entry to `driver_registry.json` with `kind: "raw"` (if it will always come from real data) or `kind: "derived"` (if a consumer will compute it — this also requires the consumer to actually implement that computation; the registry does not make derived features pluggable).
+2. Reference the name in a model's `drivers.columns` (or `ic.params.grid_axes`, if it's also used as an IC lookup axis).
+
 ## Initial condition (IC) block
 
-The manifest envelope (`schemas/manifest-envelope.schema.json`) has a top-level `ic` property: `{"kind": ..., "params": {...}}`, resolved against `ic_kinds.json`. It's kind-agnostic — sibling to `driver_columns`/`driver_source`/`grid`, not nested inside any model kind's own block — since IC sourcing is a cross-kind concern, the same shape of problem as model-backend selection.
+The manifest envelope (`schemas/manifest-envelope.schema.json`) has a top-level `ic` property: `{"kind": ..., "params": {...}}`, resolved against `ic_kinds.json`. It's kind-agnostic — sibling to `drivers`/`grid`, not nested inside any model kind's own block — since IC sourcing is a cross-kind concern, the same shape of problem as model-backend selection.
 
-Current kind: `ic_lookup_table` — `params.grid_axes` (driver columns used as grid axes) and `params.file` (lookup-table artifact filename, lives in the model's `exported_dir`, supersedes the global `paths.ic_csv` config path in `docs/data-sources.md`). Status `"stable"` in `ic_kinds.json`.
+Current kind: `ic_lookup_table` — `params.grid_axes` (exactly 2 driver-column names, in axis order — `ic_lookup_table` is a 2D interpolator; higher dimensions would need their own `ic.kind`) and `params.file` (lookup-table artifact filename, lives in the model's `exported_dir`, supersedes the global `paths.ic_csv` config path in `docs/data-sources.md`). Status `"stable"` in `ic_kinds.json`.
 
 ### Adding a new IC kind
 
