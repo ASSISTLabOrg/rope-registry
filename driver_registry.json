@@ -10,6 +10,11 @@
     "description": "Kp planetary geomagnetic index (0-9 scale). Must come from the model's raw driver data source (CSV column, .swbin field, or explicit override)."
   },
   {
+    "name": "ap",
+    "kind": "raw",
+    "description": "Ap planetary geomagnetic equivalent amplitude index (linear scale, ~0-400). Must come from the model's raw driver data source (CSV column, .swbin field, or explicit override)."
+  },
+  {
     "name": "t1",
     "kind": "derived",
     "description": "sin(2*pi*hour/24) - diurnal phase harmonic. Always computed from the row's timestamp; never read from a raw data source."
@@ -38,5 +43,10 @@
     "name": "hour_int",
     "kind": "derived",
     "description": "UTC hour of day, integer 0-23. Read from the raw data source when present, otherwise computed from the row's timestamp."
+  },
+  {
+    "name": "f10_41day_avg",
+    "kind": "derived",
+    "description": "Trailing 41-day (984-hour) mean of the raw 'f10' column, ending at and including the current row; averaged over fewer hours near the start of the source's coverage. Always computed by the consuming framework from raw f10 history; never read from a raw data source itself."
   }
 ]
