@@ -21,6 +21,22 @@
       "required": ["kind", "params"],
       "additionalProperties": false
     },
+    "decoder_block": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Must appear in decoder_kinds.json. Not enforceable by this schema — see tests/decoder_block_test.py."
+        },
+        "params": {
+          "type": "object",
+          "description": "Kind-specific parameter block, validated in a third validation stage against schemas/decoder/<kind>.schema.json — the same two-stage kind/params pattern used for the top-level manifest kind, applied one level deeper."
+        }
+      },
+      "required": ["kind", "params"],
+      "additionalProperties": false
+    },
     "drivers_block": {
       "type": "object",
       "properties": {
@@ -77,6 +93,7 @@
       "additionalProperties": false
     },
     "ic": { "$ref": "#/$defs/ic_block" },
+    "decoder": { "$ref": "#/$defs/decoder_block" },
     "validated": {
       "type": "boolean",
       "description": "Whether this model has been validated against a rope-registry validation suite. Set manually by a human after reviewing the full validation_report.json (including plots) — never written automatically by any benchmarking tool. If true, `validation` must be present (see the conditional below)."
@@ -113,6 +130,7 @@
     "drivers",
     "grid",
     "ic",
+    "decoder",
     "validated"
   ],
   "additionalProperties": true,
@@ -149,6 +167,16 @@
         "kind": "ic_lookup_table",
         "params": { "grid_axes": ["f10", "kp"], "file": "ic_table.icbin" }
       },
+      "decoder": {
+        "kind": "coae",
+        "params": {
+          "decode_batch_size": 120,
+          "stages": [
+            { "backends": { "onnx": "coae_decoder.onnx", "libtorch": "coae_decoder.pt" },
+              "stats": "stats_cae.bin", "alt_start": 0, "alt_end": 45 }
+          ]
+        }
+      },
       "validated": false
     },
     {
@@ -175,6 +203,16 @@
       "ic": {
         "kind": "ic_lookup_table",
         "params": { "grid_axes": ["f10", "kp"], "file": "ic_table.icbin" }
+      },
+      "decoder": {
+        "kind": "coae",
+        "params": {
+          "decode_batch_size": 120,
+          "stages": [
+            { "backends": { "onnx": "coae_decoder.onnx", "libtorch": "coae_decoder.pt" },
+              "stats": "stats_cae.bin", "alt_start": 0, "alt_end": 45 }
+          ]
+        }
       },
       "validated": true,
       "validation": {

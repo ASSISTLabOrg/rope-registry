@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/decoder/coae.schema.json",
+  "title": "ROPE decoder block kind: coae",
+  "description": "Shape of the decoder.params block when decoder.kind == 'coae'. Convolutional-autoencoder decoder, one or more altitude-range stages that exactly tile the model's full altitude range with no gaps or overlaps (enforced by the consuming application, not this schema). Each stage picks a backend (ONNX and/or LibTorch) at runtime and denormalizes its output via the stage's own stats file.",
+  "type": "object",
+  "$defs": {
+    "decoder_stage": {
+      "type": "object",
+      "properties": {
+        "backends": {
+          "type": "object",
+          "properties": {
+            "onnx": { "type": "string", "minLength": 1 },
+            "libtorch": { "type": "string", "minLength": 1 }
+          },
+          "anyOf": [
+            { "required": ["onnx"] },
+            { "required": ["libtorch"] }
+          ],
+          "additionalProperties": false
+        },
+        "stats": { "type": "string", "minLength": 1 },
+        "alt_start": { "type": "integer", "minimum": 0 },
+        "alt_end": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["backends", "stats", "alt_start", "alt_end"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "decode_batch_size": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Default per-inference-call batch size cap, overridable (only lowered) by forecast.decode_batch_size in rope.conf."
+    },
+    "stages": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/decoder_stage" },
+      "minItems": 1,
+      "description": "Altitude-range decoder stages. Stages must exactly tile the full altitude range with no gaps or overlaps; that constraint is enforced by the consuming application, not by this schema."
+    }
+  },
+  "required": ["decode_batch_size", "stages"],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "decode_batch_size": 120,
+      "stages": [
+        {
+          "backends": { "onnx": "coae_decoder.onnx", "libtorch": "coae_decoder.pt" },
+          "stats": "stats_cae.bin",
+          "alt_start": 0,
+          "alt_end": 45
+        }
+      ]
+    }
+  ]
+}

@@ -47,6 +47,6 @@
   {
     "name": "f10_41day_avg",
     "kind": "derived",
-    "description": "Trailing 41-day (984-hour) mean of the raw 'f10' column, ending at and including the current row; averaged over fewer hours near the start of the source's coverage. Always computed by the consuming framework from raw f10 history; never read from a raw data source itself."
+    "description": "Trailing 41-day (984-hour) mean of the raw 'f10' column, ending at and including the current row; averaged over fewer hours near the start of the source's coverage. Read from the raw data source when present, otherwise computed by the consuming framework from raw f10 history."
   }
 ]
