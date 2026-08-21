@@ -5,26 +5,30 @@ Shared JSON Schema contract for `model_manifest.json`, used by [rope-framework](
 ## Layout
 
 ```
-schemas/manifest-envelope.schema.json   shared top-level manifest fields (incl. the "ic" and "drivers" blocks)
+schemas/manifest-envelope.schema.json   shared top-level manifest fields (incl. the "ic", "decoder", "drivers" blocks)
 schemas/kinds/<kind>.schema.json        per-kind nested block shape
 schemas/ic/<kind>.schema.json           per-IC-kind params shape (nested inside the top-level "ic" block)
+schemas/decoder/<kind>.schema.json      per-decoder-kind params shape (nested inside the top-level "decoder" block)
 pipeline_kinds.json                     index of known model kinds + stability status
 ic_kinds.json                           index of known IC kinds + stability status
+decoder_kinds.json                      index of known decoder kinds + stability status
 driver_registry.json                    canonical list of known driver-column names + descriptions
 
 tests/json_test.py                      validates manifest schemas + fixtures
 tests/ic_block_test.py                  validates the IC block + ic_kinds.json + fixtures
+tests/decoder_block_test.py             validates the decoder block + decoder_kinds.json + fixtures
 tests/driver_registry_test.py           validates driver_registry.json's shape
 tests/fixtures/                         example valid/invalid documents
 ```
 
 ## How manifests are validated
 
-Three steps:
+Four steps:
 
-1. Validate the whole document's top-level fields (including `ic`) against `schemas/manifest-envelope.schema.json`.
+1. Validate the whole document's top-level fields (including `ic` and `decoder`) against `schemas/manifest-envelope.schema.json`.
 2. Validate `manifest[manifest.kind]` against `schemas/kinds/<kind>.schema.json`, resolved via `pipeline_kinds.json`.
 3. Validate `manifest.ic.params` against `schemas/ic/<kind>.schema.json`, resolved via `ic_kinds.json`.
+4. Validate `manifest.decoder.params` against `schemas/decoder/<kind>.schema.json`, resolved via `decoder_kinds.json`.
 
 ### `validated` and `validation`
 
@@ -59,9 +63,25 @@ Current kind: `ic_lookup_table` — `params.grid_axes` (exactly 2 driver-column 
 2. Add an entry to `ic_kinds.json` with `"status": "draft"`.
 3. Flip to `"stable"` once the consuming code implements the kind.
 
+## Decoder block
+
+The manifest envelope has a top-level `decoder` property: `{"kind": ..., "params": {...}}`, resolved against `decoder_kinds.json`. Kind-agnostic — sibling to `drivers`/`grid`/`ic`, not nested inside any model kind's own block — since decoding a latent sequence to a physical grid is a cross-kind concern, same shape of problem as model-backend selection or IC sourcing.
+
+Current kind: `coae` — `params.decode_batch_size` (positive int, per-inference-call batch size cap) and `params.stages` (one or more altitude-range stages: `{"backends": {"onnx"/"libtorch": <filename>}, "stats": <filename>, "alt_start": int, "alt_end": int}`). Stages must exactly tile the model's full altitude range with no gaps or overlaps — enforced by the consuming application, not this schema. Status `"stable"` in `decoder_kinds.json`.
+
+### Adding a new decoder kind
+
+1. Add `schemas/decoder/<new_kind>.schema.json`.
+2. Add an entry to `decoder_kinds.json` with `"status": "draft"`.
+3. Flip to `"stable"` once the consuming code implements the kind.
+
+## Uncertainty scaling
+
+Top-level `uncert_scale_factor` (number, optional, default `1.0`, must be `> 0`) — sibling to `decoder`/`ic`, not nested inside either. Multiplies physical-unit uncertainty at the end of a consumer's pipeline; kind-agnostic, since it rescales whatever uncertainty the pipeline produces regardless of how that pipeline (or its decoder) computed it.
+
 ### Kind registries
 
-`pipeline_kinds.json`, `ic_kinds.json` are independent — a `kind` string is only unique within its own family.
+`pipeline_kinds.json`, `ic_kinds.json`, `decoder_kinds.json` are independent — a `kind` string is only unique within its own family.
 
 ## Consuming this repo
 
