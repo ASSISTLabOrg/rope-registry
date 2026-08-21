@@ -94,6 +94,11 @@
     },
     "ic": { "$ref": "#/$defs/ic_block" },
     "decoder": { "$ref": "#/$defs/decoder_block" },
+    "uncert_scale_factor": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Multiplies physical-unit uncertainty at the end of the pipeline. Kind-agnostic — applies regardless of how a pipeline kind computes uncertainty, not specific to decoder.kind. Optional, defaults to 1.0 (no-op) when absent."
+    },
     "validated": {
       "type": "boolean",
       "description": "Whether this model has been validated against a rope-registry validation suite. Set manually by a human after reviewing the full validation_report.json (including plots) — never written automatically by any benchmarking tool. If true, `validation` must be present (see the conditional below)."
