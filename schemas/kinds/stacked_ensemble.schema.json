@@ -9,9 +9,25 @@
       "type": "string",
       "enum": ["onnx", "libtorch"]
     },
-    "base_model": {
+    "integrator": {
       "type": "object",
+      "description": "Fixed-step explicit Runge-Kutta solver applied per output hour.",
       "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["euler", "rk2", "rk4"],
+          "description": "euler: forward Euler; rk2: explicit midpoint; rk4: classical RK4."
+        },
+        "substeps": { "type": "integer", "minimum": 1, "description": "Solver steps per output hour." }
+      },
+      "required": ["method", "substeps"],
+      "additionalProperties": false
+    },
+    "discrete_member": {
+      "type": "object",
+      "description": "Discrete-time member: one forward pass per hour on the (seq_len, D) window.",
+      "properties": {
+        "dynamics": { "const": "discrete" },
         "file": { "type": "string", "minLength": 1 },
         "backend": { "$ref": "#/$defs/backend" },
         "architecture": { "type": "string", "minLength": 1 },
@@ -19,6 +35,42 @@
       },
       "required": ["file", "backend", "architecture", "inter_op_threads"],
       "additionalProperties": false
+    },
+    "continuous_member": {
+      "type": "object",
+      "description": "Continuous-time member: file is the vector field [B, state_dim+Dd] -> [B, state_dim], integrated by ROPE between hourly outputs. Requires manifest schema_version >= 2.",
+      "properties": {
+        "dynamics": { "const": "continuous" },
+        "file": { "type": "string", "minLength": 1 },
+        "backend": { "$ref": "#/$defs/backend" },
+        "architecture": { "type": "string", "minLength": 1 },
+        "inter_op_threads": { "type": "integer", "minimum": 1 },
+        "integrator": { "$ref": "#/$defs/integrator" },
+        "driver_interpolation": {
+          "type": "string",
+          "enum": ["linear", "hold"],
+          "description": "Driver value between hourly rows: linear blend, or the previous hour's row held over [t-1, t]."
+        },
+        "time_unit_hours": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Length of one model time unit in hours."
+        },
+        "state_dim": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "ODE state width; optional, defaults to latent_dim, must be >= latent_dim (checked by the consumer). Extra dims start at 0; only the first latent_dim are output."
+        }
+      },
+      "required": ["dynamics", "file", "backend", "architecture", "inter_op_threads",
+                   "integrator", "driver_interpolation", "time_unit_hours"],
+      "additionalProperties": false
+    },
+    "base_model": {
+      "oneOf": [
+        { "$ref": "#/$defs/discrete_member" },
+        { "$ref": "#/$defs/continuous_member" }
+      ]
     },
     "meta_model": {
       "type": "object",
@@ -47,6 +99,23 @@
       "base_models": [
         { "file": "base_model_00.onnx", "backend": "onnx", "architecture": "lstm", "inter_op_threads": 1 },
         { "file": "base_model_10.onnx", "backend": "onnx", "architecture": "transformer", "inter_op_threads": 2 }
+      ],
+      "meta_model": { "file": "meta_model.onnx", "backend": "onnx" }
+    },
+    {
+      "seq_len": 3,
+      "base_models": [
+        { "file": "base_model_00.onnx", "backend": "onnx", "architecture": "gru", "inter_op_threads": 1 },
+        {
+          "dynamics": "continuous",
+          "file": "base_model_01.onnx",
+          "backend": "onnx",
+          "architecture": "neural_ode",
+          "inter_op_threads": 1,
+          "integrator": { "method": "rk4", "substeps": 4 },
+          "driver_interpolation": "linear",
+          "time_unit_hours": 1.0
+        }
       ],
       "meta_model": { "file": "meta_model.onnx", "backend": "onnx" }
     }
