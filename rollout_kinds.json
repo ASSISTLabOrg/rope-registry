@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "sliding_window",
+    "schema": "schemas/rollout/sliding_window.schema.json",
+    "accepts": "discrete",
+    "status": "stable"
+  },
+  {
+    "kind": "explicit_rk",
+    "schema": "schemas/rollout/explicit_rk.schema.json",
+    "accepts": "continuous",
+    "status": "stable"
+  }
+]

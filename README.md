@@ -9,26 +9,41 @@ schemas/manifest-envelope.schema.json   shared top-level manifest fields (incl. 
 schemas/kinds/<kind>.schema.json        per-kind nested block shape
 schemas/ic/<kind>.schema.json           per-IC-kind params shape (nested inside the top-level "ic" block)
 schemas/decoder/<kind>.schema.json      per-decoder-kind params shape (nested inside the top-level "decoder" block)
+schemas/rollout/<kind>.schema.json      per-rollout-kind params shape (nested inside each stacked_ensemble member's "rollout" block)
 pipeline_kinds.json                     index of known model kinds + stability status
 ic_kinds.json                           index of known IC kinds + stability status
 decoder_kinds.json                      index of known decoder kinds + stability status
+rollout_kinds.json                      index of known rollout kinds + the member dynamics each accepts + stability status
 driver_registry.json                    canonical list of known driver-column names + descriptions
 
 tests/json_test.py                      validates manifest schemas + fixtures
 tests/ic_block_test.py                  validates the IC block + ic_kinds.json + fixtures
 tests/decoder_block_test.py             validates the decoder block + decoder_kinds.json + fixtures
+tests/rollout_block_test.py             validates rollout blocks + rollout_kinds.json + fixtures
+tests/ode_member_test.py                validates continuous/discrete member shapes + fixtures
 tests/driver_registry_test.py           validates driver_registry.json's shape
 tests/fixtures/                         example valid/invalid documents
 ```
 
 ## How manifests are validated
 
-Four steps:
+Five steps:
 
 1. Validate the whole document's top-level fields (including `ic` and `decoder`) against `schemas/manifest-envelope.schema.json`.
 2. Validate `manifest[manifest.kind]` against `schemas/kinds/<kind>.schema.json`, resolved via `pipeline_kinds.json`.
 3. Validate `manifest.ic.params` against `schemas/ic/<kind>.schema.json`, resolved via `ic_kinds.json`.
 4. Validate `manifest.decoder.params` against `schemas/decoder/<kind>.schema.json`, resolved via `decoder_kinds.json`.
+5. For each `stacked_ensemble.base_models[i]` (schema_version 2), validate `rollout.params` against `schemas/rollout/<kind>.schema.json`, resolved via `rollout_kinds.json`.
+
+Cross-field rules consumers must enforce (not expressible in these schemas):
+
+| Rule | Applies to |
+|---|---|
+| `rollout_kinds.json[kind].accepts` equals the member's `dynamics` | every v2 member |
+| v1 members carry no `dynamics`/`rollout`/`time_unit_hours`/`state_dim`; v2 members carry `dynamics` + `rollout` | `schema_version` |
+| `state_dim >= latent_dim` | continuous members |
+
+A v1 member implies `dynamics: discrete` + `rollout: {kind: sliding_window, params: {}}`.
 
 ### `validated` and `validation`
 

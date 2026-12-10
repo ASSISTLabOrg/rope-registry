@@ -9,25 +9,20 @@
       "type": "string",
       "enum": ["onnx", "libtorch"]
     },
-    "integrator": {
+    "rollout": {
       "type": "object",
-      "description": "Fixed-step explicit Runge-Kutta solver applied per output hour.",
+      "description": "Time-stepping block. kind resolves via rollout_kinds.json, which also declares the member dynamics it accepts; params validate against schemas/rollout/<kind>.schema.json.",
       "properties": {
-        "method": {
-          "type": "string",
-          "enum": ["euler", "rk2", "rk4"],
-          "description": "euler: forward Euler; rk2: explicit midpoint; rk4: classical RK4."
-        },
-        "substeps": { "type": "integer", "minimum": 1, "description": "Solver steps per output hour." }
+        "kind": { "type": "string", "minLength": 1 },
+        "params": { "type": "object" }
       },
-      "required": ["method", "substeps"],
+      "required": ["kind", "params"],
       "additionalProperties": false
     },
-    "discrete_member": {
+    "v1_member": {
       "type": "object",
-      "description": "Discrete-time member: one forward pass per hour on the (seq_len, D) window.",
+      "description": "schema_version 1 member. Implies dynamics: discrete and rollout: {kind: sliding_window, params: {}}.",
       "properties": {
-        "dynamics": { "const": "discrete" },
         "file": { "type": "string", "minLength": 1 },
         "backend": { "$ref": "#/$defs/backend" },
         "architecture": { "type": "string", "minLength": 1 },
@@ -36,21 +31,29 @@
       "required": ["file", "backend", "architecture", "inter_op_threads"],
       "additionalProperties": false
     },
-    "continuous_member": {
+    "discrete_member": {
       "type": "object",
-      "description": "Continuous-time member: file is the vector field [B, state_dim+Dd] -> [B, state_dim], integrated by ROPE between hourly outputs. Requires manifest schema_version >= 2.",
+      "description": "schema_version 2 discrete-time member. file is a window step model (seq_len, D) -> K.",
       "properties": {
-        "dynamics": { "const": "continuous" },
         "file": { "type": "string", "minLength": 1 },
         "backend": { "$ref": "#/$defs/backend" },
         "architecture": { "type": "string", "minLength": 1 },
         "inter_op_threads": { "type": "integer", "minimum": 1 },
-        "integrator": { "$ref": "#/$defs/integrator" },
-        "driver_interpolation": {
-          "type": "string",
-          "enum": ["linear", "hold"],
-          "description": "Driver value between hourly rows: linear blend, or the previous hour's row held over [t-1, t]."
-        },
+        "dynamics": { "const": "discrete" },
+        "rollout": { "$ref": "#/$defs/rollout" }
+      },
+      "required": ["file", "backend", "architecture", "inter_op_threads", "dynamics", "rollout"],
+      "additionalProperties": false
+    },
+    "continuous_member": {
+      "type": "object",
+      "description": "schema_version 2 continuous-time member. file is a vector field [B, state_dim+Dd] -> [B, state_dim].",
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "backend": { "$ref": "#/$defs/backend" },
+        "architecture": { "type": "string", "minLength": 1 },
+        "inter_op_threads": { "type": "integer", "minimum": 1 },
+        "dynamics": { "const": "continuous" },
         "time_unit_hours": {
           "type": "number",
           "exclusiveMinimum": 0,
@@ -60,14 +63,15 @@
           "type": "integer",
           "minimum": 1,
           "description": "ODE state width; optional, defaults to latent_dim, must be >= latent_dim (checked by the consumer). Extra dims start at 0; only the first latent_dim are output."
-        }
+        },
+        "rollout": { "$ref": "#/$defs/rollout" }
       },
-      "required": ["dynamics", "file", "backend", "architecture", "inter_op_threads",
-                   "integrator", "driver_interpolation", "time_unit_hours"],
+      "required": ["file", "backend", "architecture", "inter_op_threads", "dynamics", "time_unit_hours", "rollout"],
       "additionalProperties": false
     },
     "base_model": {
       "oneOf": [
+        { "$ref": "#/$defs/v1_member" },
         { "$ref": "#/$defs/discrete_member" },
         { "$ref": "#/$defs/continuous_member" }
       ]
@@ -105,16 +109,16 @@
     {
       "seq_len": 3,
       "base_models": [
-        { "file": "base_model_00.onnx", "backend": "onnx", "architecture": "gru", "inter_op_threads": 1 },
         {
+          "file": "base_model_00.onnx", "backend": "onnx", "architecture": "gru", "inter_op_threads": 1,
+          "dynamics": "discrete",
+          "rollout": { "kind": "sliding_window", "params": {} }
+        },
+        {
+          "file": "base_model_01.onnx", "backend": "onnx", "architecture": "neural_ode", "inter_op_threads": 1,
           "dynamics": "continuous",
-          "file": "base_model_01.onnx",
-          "backend": "onnx",
-          "architecture": "neural_ode",
-          "inter_op_threads": 1,
-          "integrator": { "method": "rk4", "substeps": 4 },
-          "driver_interpolation": "linear",
-          "time_unit_hours": 1.0
+          "time_unit_hours": 1.0,
+          "rollout": { "kind": "explicit_rk", "params": { "method": "rk4", "substeps": 4, "driver_interpolation": "linear" } }
         }
       ],
       "meta_model": { "file": "meta_model.onnx", "backend": "onnx" }

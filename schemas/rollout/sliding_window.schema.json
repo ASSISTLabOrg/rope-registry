@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/rollout/sliding_window.schema.json",
+  "title": "ROPE rollout kind: sliding_window",
+  "description": "params of a sliding_window rollout block. Autoregressive (seq_len, D) window, one forward pass per hour. Accepts dynamics: discrete. Takes no params.",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false,
+  "examples": [{}]
+}

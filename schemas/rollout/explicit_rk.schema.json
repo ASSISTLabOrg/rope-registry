@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/rollout/explicit_rk.schema.json",
+  "title": "ROPE rollout kind: explicit_rk",
+  "description": "params of an explicit_rk rollout block. Fixed-step explicit Runge-Kutta integration of a vector field, sampled hourly. Accepts dynamics: continuous.",
+  "type": "object",
+  "properties": {
+    "method": {
+      "type": "string",
+      "enum": ["euler", "rk2", "rk4"],
+      "description": "euler: forward Euler; rk2: explicit midpoint; rk4: classical RK4."
+    },
+    "substeps": { "type": "integer", "minimum": 1, "description": "Solver steps per output hour." },
+    "driver_interpolation": {
+      "type": "string",
+      "enum": ["linear", "hold"],
+      "description": "Driver value between hourly rows: linear blend, or the previous hour's row held over [t-1, t]."
+    }
+  },
+  "required": ["method", "substeps", "driver_interpolation"],
+  "additionalProperties": false,
+  "examples": [{ "method": "rk4", "substeps": 4, "driver_interpolation": "linear" }]
+}
