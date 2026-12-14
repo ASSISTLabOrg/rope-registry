@@ -1,0 +1,8 @@
+[
+  {
+    "kind": "neural_net",
+    "schema": "schemas/model/neural_net.schema.json",
+    "dynamics": ["discrete", "continuous"],
+    "status": "stable"
+  }
+]

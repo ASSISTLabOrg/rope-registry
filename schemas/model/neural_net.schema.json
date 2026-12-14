@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/model/neural_net.schema.json",
+  "title": "ROPE model kind: neural_net",
+  "description": "params of a neural_net model block. A serialized network evaluated by an ML runtime backend. Supports dynamics: discrete, continuous.",
+  "type": "object",
+  "properties": {
+    "file": { "type": "string", "minLength": 1, "description": "Network file, relative to the exported directory." },
+    "backend": {
+      "type": "string",
+      "enum": ["onnx", "libtorch"],
+      "description": "Runtime that loads file; its version must be set in runtime_requirements."
+    },
+    "inter_op_threads": { "type": "integer", "minimum": 1, "description": "Runtime inter-op thread count." }
+  },
+  "required": ["file", "backend", "inter_op_threads"],
+  "additionalProperties": false,
+  "examples": [{ "file": "base_model_00.onnx", "backend": "onnx", "inter_op_threads": 1 }]
+}

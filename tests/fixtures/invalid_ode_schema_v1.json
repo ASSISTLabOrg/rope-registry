@@ -88,10 +88,15 @@
         "inter_op_threads": 2
       },
       {
-        "file": "base_model_20.onnx",
-        "backend": "onnx",
+        "model": {
+          "kind": "neural_net",
+          "params": {
+            "file": "base_model_20.onnx",
+            "backend": "onnx",
+            "inter_op_threads": 1
+          }
+        },
         "architecture": "neural_ode",
-        "inter_op_threads": 1,
         "dynamics": "continuous",
         "time_unit_hours": 1.0,
         "rollout": {

@@ -9,6 +9,16 @@
       "type": "string",
       "enum": ["onnx", "libtorch"]
     },
+    "model": {
+      "type": "object",
+      "description": "Model block. kind resolves via model_kinds.json, which also lists the member dynamics it supports; params validate against schemas/model/<kind>.schema.json.",
+      "properties": {
+        "kind": { "type": "string", "minLength": 1 },
+        "params": { "type": "object" }
+      },
+      "required": ["kind", "params"],
+      "additionalProperties": false
+    },
     "rollout": {
       "type": "object",
       "description": "Time-stepping block. kind resolves via rollout_kinds.json, which also declares the member dynamics it accepts; params validate against schemas/rollout/<kind>.schema.json.",
@@ -33,26 +43,22 @@
     },
     "discrete_member": {
       "type": "object",
-      "description": "schema_version 2 discrete-time member. file is a window step model (seq_len, D) -> K.",
+      "description": "schema_version 2 discrete-time member. model evaluates a window step (seq_len, D) -> K.",
       "properties": {
-        "file": { "type": "string", "minLength": 1 },
-        "backend": { "$ref": "#/$defs/backend" },
+        "model": { "$ref": "#/$defs/model" },
         "architecture": { "type": "string", "minLength": 1 },
-        "inter_op_threads": { "type": "integer", "minimum": 1 },
         "dynamics": { "const": "discrete" },
         "rollout": { "$ref": "#/$defs/rollout" }
       },
-      "required": ["file", "backend", "architecture", "inter_op_threads", "dynamics", "rollout"],
+      "required": ["model", "architecture", "dynamics", "rollout"],
       "additionalProperties": false
     },
     "continuous_member": {
       "type": "object",
-      "description": "schema_version 2 continuous-time member. file is a vector field [B, state_dim+Dd] -> [B, state_dim].",
+      "description": "schema_version 2 continuous-time member. model evaluates a vector field [B, state_dim+Dd] -> [B, state_dim].",
       "properties": {
-        "file": { "type": "string", "minLength": 1 },
-        "backend": { "$ref": "#/$defs/backend" },
+        "model": { "$ref": "#/$defs/model" },
         "architecture": { "type": "string", "minLength": 1 },
-        "inter_op_threads": { "type": "integer", "minimum": 1 },
         "dynamics": { "const": "continuous" },
         "time_unit_hours": {
           "type": "number",
@@ -66,7 +72,7 @@
         },
         "rollout": { "$ref": "#/$defs/rollout" }
       },
-      "required": ["file", "backend", "architecture", "inter_op_threads", "dynamics", "time_unit_hours", "rollout"],
+      "required": ["model", "architecture", "dynamics", "time_unit_hours", "rollout"],
       "additionalProperties": false
     },
     "base_model": {
@@ -76,14 +82,30 @@
         { "$ref": "#/$defs/continuous_member" }
       ]
     },
-    "meta_model": {
+    "v1_meta_model": {
       "type": "object",
+      "description": "schema_version 1 meta-model.",
       "properties": {
         "file": { "type": "string", "minLength": 1 },
         "backend": { "$ref": "#/$defs/backend" }
       },
       "required": ["file", "backend"],
       "additionalProperties": false
+    },
+    "v2_meta_model": {
+      "type": "object",
+      "description": "schema_version 2 meta-model. model evaluates a window function (seq_len, D) -> member weights, so its kind must support dynamics: discrete.",
+      "properties": {
+        "model": { "$ref": "#/$defs/model" }
+      },
+      "required": ["model"],
+      "additionalProperties": false
+    },
+    "meta_model": {
+      "oneOf": [
+        { "$ref": "#/$defs/v1_meta_model" },
+        { "$ref": "#/$defs/v2_meta_model" }
+      ]
     }
   },
   "properties": {
@@ -110,18 +132,20 @@
       "seq_len": 3,
       "base_models": [
         {
-          "file": "base_model_00.onnx", "backend": "onnx", "architecture": "gru", "inter_op_threads": 1,
+          "model": { "kind": "neural_net", "params": { "file": "base_model_00.onnx", "backend": "onnx", "inter_op_threads": 1 } },
+          "architecture": "gru",
           "dynamics": "discrete",
           "rollout": { "kind": "sliding_window", "params": {} }
         },
         {
-          "file": "base_model_01.onnx", "backend": "onnx", "architecture": "neural_ode", "inter_op_threads": 1,
+          "model": { "kind": "neural_net", "params": { "file": "base_model_01.onnx", "backend": "onnx", "inter_op_threads": 1 } },
+          "architecture": "neural_ode",
           "dynamics": "continuous",
           "time_unit_hours": 1.0,
           "rollout": { "kind": "explicit_rk", "params": { "method": "rk4", "substeps": 4, "driver_interpolation": "linear" } }
         }
       ],
-      "meta_model": { "file": "meta_model.onnx", "backend": "onnx" }
+      "meta_model": { "model": { "kind": "neural_net", "params": { "file": "meta_model.onnx", "backend": "onnx", "inter_op_threads": 1 } } }
     }
   ]
 }
