@@ -78,6 +78,7 @@ def test_model_schemas_legal_and_examples_validate(model_kinds):
 # Valid v2 fixtures resolve every member and meta model block with no errors.
 @pytest.mark.parametrize("fixture", [
     "valid_manifest_v2_discrete.json", "valid_manifest_ode.json", "valid_manifest_ode_augmented.json",
+    "valid_manifest_sindy.json",
 ])
 def test_valid_fixtures_resolve_models(model_kinds, fixture):
     assert _model_errors(_load_json(FIXTURES_DIR / fixture), model_kinds) == []
@@ -88,6 +89,8 @@ def test_valid_fixtures_resolve_models(model_kinds, fixture):
     ("invalid_model_unknown_kind.json", "base_models[1]: unknown model kind sindy_library"),
     ("invalid_model_bad_params.json", "base_models[0]: 'backend' is a required property"),
     ("invalid_model_meta_bad_params.json", "meta_model: 'tensorrt' is not one of"),
+    ("invalid_model_sindy_discrete.json", "base_models[0]: sindy does not support discrete"),
+    ("invalid_model_sindy_bad_params.json", "base_models[2]: Additional properties are not allowed ('backend'"),
 ])
 def test_invalid_model_fixtures_fail(model_kinds, kind_schema, fixture, fragment):
     manifest = _load_json(FIXTURES_DIR / fixture)

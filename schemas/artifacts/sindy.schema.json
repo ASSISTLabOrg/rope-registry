@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/artifacts/sindy.schema.json",
+  "title": "ROPE artifact: rope-sindy v1",
+  "description": "SINDy vector field: dz/dt[o] = sum over coefficients [term, o, value] of value * product of the term's factors. inputs must be z0..z{state_dim-1} then the manifest's driver_columns in order. Cross-field rules (enforced by consumers): factor input < len(inputs); coefficient term < len(terms) and output < state_dim; no duplicate (term, output) pairs.",
+  "type": "object",
+  "$defs": {
+    "pow_factor": {
+      "type": "object",
+      "properties": {
+        "input": { "type": "integer", "minimum": 0 },
+        "fn": { "const": "pow" },
+        "n": { "type": "integer", "minimum": 1, "maximum": 64, "description": "Integer exponent." }
+      },
+      "required": ["input", "fn", "n"],
+      "additionalProperties": false
+    },
+    "trig_factor": {
+      "type": "object",
+      "properties": {
+        "input": { "type": "integer", "minimum": 0 },
+        "fn": { "enum": ["sin", "cos"] },
+        "freq": { "type": "number", "description": "Factor is fn(freq * input)." }
+      },
+      "required": ["input", "fn", "freq"],
+      "additionalProperties": false
+    },
+    "term": {
+      "type": "object",
+      "description": "Product of factors; an empty list is the constant 1.",
+      "properties": {
+        "factors": {
+          "type": "array",
+          "items": { "oneOf": [{ "$ref": "#/$defs/pow_factor" }, { "$ref": "#/$defs/trig_factor" }] }
+        }
+      },
+      "required": ["factors"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "format": { "const": "rope-sindy" },
+    "format_version": { "const": 1 },
+    "state_dim": { "type": "integer", "minimum": 1 },
+    "inputs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "minItems": 1,
+      "description": "Input names in vector order: z0..z{state_dim-1}, then driver_columns."
+    },
+    "terms": { "type": "array", "items": { "$ref": "#/$defs/term" }, "minItems": 1 },
+    "coefficients": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          { "type": "integer", "minimum": 0 },
+          { "type": "integer", "minimum": 0 },
+          { "type": "number" }
+        ],
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "description": "Sparse [term, output, value] triplets; unlisted pairs are zero."
+    }
+  },
+  "required": ["format", "format_version", "state_dim", "inputs", "terms", "coefficients"],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "format": "rope-sindy",
+      "format_version": 1,
+      "state_dim": 2,
+      "inputs": ["z0", "z1", "f10"],
+      "terms": [
+        { "factors": [] },
+        { "factors": [{ "input": 0, "fn": "pow", "n": 1 }] },
+        { "factors": [{ "input": 0, "fn": "pow", "n": 1 }, { "input": 2, "fn": "pow", "n": 1 }] },
+        { "factors": [{ "input": 1, "fn": "sin", "freq": 2.0 }] }
+      ],
+      "coefficients": [[0, 0, 0.1], [1, 0, -0.5], [2, 1, 0.001], [3, 1, -0.25]]
+    }
+  ]
+}

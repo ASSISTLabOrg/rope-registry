@@ -1,0 +1,69 @@
+{
+  "format": "rope-sindy",
+  "format_version": 1,
+  "state_dim": 2,
+  "inputs": [
+    "z0",
+    "z1",
+    "f10"
+  ],
+  "terms": [
+    {
+      "factors": []
+    },
+    {
+      "factors": [
+        {
+          "input": 0,
+          "fn": "pow",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "factors": [
+        {
+          "input": 0,
+          "fn": "pow",
+          "n": 1
+        },
+        {
+          "input": 2,
+          "fn": "pow",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "factors": [
+        {
+          "input": 1,
+          "fn": "sin",
+          "freq": 2.0
+        }
+      ]
+    }
+  ],
+  "coefficients": [
+    [
+      0,
+      0,
+      0.1
+    ],
+    [
+      1,
+      0,
+      -0.5
+    ],
+    [
+      2,
+      1,
+      0.001
+    ],
+    [
+      3,
+      1,
+      -0.25
+    ]
+  ]
+}

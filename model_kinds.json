@@ -4,5 +4,11 @@
     "schema": "schemas/model/neural_net.schema.json",
     "dynamics": ["discrete", "continuous"],
     "status": "stable"
+  },
+  {
+    "kind": "sindy",
+    "schema": "schemas/model/sindy.schema.json",
+    "dynamics": ["continuous"],
+    "status": "stable"
   }
 ]

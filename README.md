@@ -11,6 +11,7 @@ schemas/ic/<kind>.schema.json           per-IC-kind params shape (nested inside 
 schemas/decoder/<kind>.schema.json      per-decoder-kind params shape (nested inside the top-level "decoder" block)
 schemas/rollout/<kind>.schema.json      per-rollout-kind params shape (nested inside each stacked_ensemble member's "rollout" block)
 schemas/model/<kind>.schema.json        per-model-kind params shape (nested inside each v2 member's and meta_model's "model" block)
+schemas/artifacts/<name>.schema.json    file formats of artifacts a model block points at (e.g. rope-sindy)
 pipeline_kinds.json                     index of known model kinds + stability status
 ic_kinds.json                           index of known IC kinds + stability status
 decoder_kinds.json                      index of known decoder kinds + stability status
@@ -23,6 +24,7 @@ tests/ic_block_test.py                  validates the IC block + ic_kinds.json +
 tests/decoder_block_test.py             validates the decoder block + decoder_kinds.json + fixtures
 tests/rollout_block_test.py             validates rollout blocks + rollout_kinds.json + fixtures
 tests/model_block_test.py               validates model blocks + model_kinds.json + fixtures
+tests/sindy_artifact_test.py            validates the rope-sindy artifact schema + cross-field rules + fixtures
 tests/ode_member_test.py                validates continuous/discrete member shapes + fixtures
 tests/driver_registry_test.py           validates driver_registry.json's shape
 tests/fixtures/                         example valid/invalid documents
@@ -52,6 +54,26 @@ Cross-field rules consumers must enforce (not expressible in these schemas):
 
 A v1 member implies `model: {kind: neural_net, params: {file, backend, inter_op_threads}}` + `dynamics: discrete` + `rollout: {kind: sliding_window, params: {}}`.
 A v1 meta_model implies `model: {kind: neural_net, params: {file, backend, inter_op_threads: 1}}`.
+
+### SINDy artifact (`schemas/artifacts/sindy.schema.json`)
+
+A `sindy` model block's `params.file` points at a `rope-sindy` v1 JSON artifact.
+
+| Field | Meaning |
+|---|---|
+| `state_dim` | Vector field width P |
+| `inputs` | `z0..z{P-1}`, then the manifest's `driver_columns` in order |
+| `terms[t].factors` | Product of factors; empty = constant 1 |
+| factor `pow` | `input^n`, integer `n >= 1` |
+| factor `sin`/`cos` | `fn(freq * input)` |
+| `coefficients` | Sparse `[term, output, value]`; `dz/dt[output] += value * term` |
+
+| Cross-field rule | Enforced by |
+|---|---|
+| factor `input < len(inputs)` | consumers |
+| coefficient `term < len(terms)`, `output < state_dim` | consumers |
+| no duplicate `(term, output)` | consumers |
+| `inputs` = `z0..z{P-1}` + manifest `driver_columns` | consumers (driver part needs the manifest) |
 
 ### `validated` and `validation`
 

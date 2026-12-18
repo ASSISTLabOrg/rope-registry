@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/model/sindy.schema.json",
+  "title": "ROPE model kind: sindy",
+  "description": "params of a sindy model block. A sparse vector field dz/dt = sum of coefficient * product-of-factors terms, evaluated natively (no ML runtime). Supports dynamics: continuous.",
+  "type": "object",
+  "properties": {
+    "file": {
+      "type": "string",
+      "minLength": 1,
+      "description": "rope-sindy artifact (schemas/artifacts/sindy.schema.json), relative to the exported directory."
+    }
+  },
+  "required": ["file"],
+  "additionalProperties": false,
+  "examples": [{ "file": "base_model_03.sindy.json" }]
+}
